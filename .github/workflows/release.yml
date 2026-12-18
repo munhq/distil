@@ -143,3 +143,16 @@ jobs:
           tag_name: ${{ github.event.inputs.tag || github.ref_name }}
           generate_release_notes: true
           files: dist/*
+
+  # Sign every asset of the release with a build provenance attestation, so
+  # `gh attestation verify <file> --repo munhq/distil` proves which commit and run
+  # made it. SHA256SUMS alone only proves a download was not damaged.
+  attest:
+    needs: release
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
+    uses: munhq/.github/.github/workflows/attest-release.yml@c55e73cf8e19c318638976e5c0b1c70f441d3d52 # 2026-12-18
+    with:
+      tag: ${{ github.event.inputs.tag || github.ref_name }}
