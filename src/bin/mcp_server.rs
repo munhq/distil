@@ -28,7 +28,7 @@ use rmcp::{
     ErrorData as McpError, ServerHandler,
     handler::server::router::tool::ToolRouter,
     handler::server::wrapper::Parameters,
-    model::{CallToolResult, Content, ServerCapabilities},
+    model::{CallToolResult, ContentBlock, Implementation, ServerCapabilities, ServerConfig},
     service::ServiceExt,
     tool, tool_handler, tool_router,
     transport::stdio,
@@ -257,7 +257,7 @@ impl DistilServer {
             }
         });
 
-        Ok(CallToolResult::success(vec![Content::text(
+        Ok(CallToolResult::success(vec![ContentBlock::text(
             serde_json::to_string_pretty(&response).unwrap_or_default(),
         )]))
     }
@@ -286,7 +286,7 @@ impl DistilServer {
         // Try scratchpad first
         if let Some(output) = Layer::handle_tool_call(&*self.scratchpad, &request.name, &arguments)
         {
-            return Ok(CallToolResult::success(vec![Content::text(output)]));
+            return Ok(CallToolResult::success(vec![ContentBlock::text(output)]));
         }
 
         // Try tool_search
@@ -295,7 +295,7 @@ impl DistilServer {
             let tool_specs = to_distil_tools(&request.tools);
             let registry = RegistryLayer::new(tool_specs, &counter);
             if let Some(output) = Layer::handle_tool_call(&registry, &request.name, &arguments) {
-                return Ok(CallToolResult::success(vec![Content::text(output)]));
+                return Ok(CallToolResult::success(vec![ContentBlock::text(output)]));
             }
         }
 
@@ -310,24 +310,16 @@ impl DistilServer {
 
 #[tool_handler]
 impl ServerHandler for DistilServer {
-    fn get_info(&self) -> rmcp::model::ServerInfo {
-        rmcp::model::ServerInfo {
-            instructions: Some(
-                "Use 'optimize' to compress conversation context before sending to an LLM. \
-                 Use 'tool_call' to handle distil-injected meta-tools (tool_search, note_read, note_write)."
-                    .into(),
-            ),
-            capabilities: ServerCapabilities::builder().enable_tools().build(),
+    fn get_info(&self) -> ServerConfig {
+        ServerConfig::new(ServerCapabilities::builder().enable_tools().build())
             // Without this the handshake reports the transport crate's name
             // ("rmcp"), so every client lists the server as rmcp rather than
             // distil and two different servers look identical.
-            server_info: rmcp::model::Implementation {
-                name: "distil".into(),
-                version: env!("CARGO_PKG_VERSION").into(),
-                ..Default::default()
-            },
-            ..Default::default()
-        }
+            .with_server_info(Implementation::new("distil", env!("CARGO_PKG_VERSION")))
+            .with_instructions(
+                "Use 'optimize' to compress conversation context before sending to an LLM. \
+                 Use 'tool_call' to handle distil-injected meta-tools (tool_search, note_read, note_write).",
+            )
     }
 }
 
