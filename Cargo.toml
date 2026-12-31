@@ -53,7 +53,7 @@ toml = { version = "1.1.8", optional = true }
 rquickjs = { version = "0.10", optional = true }
 
 # mcp feature (MCP server mode)
-rmcp = { version = "3.5.1", features = ["server", "transport-io", "macros"], optional = true }
+rmcp = { version = "3.17.1", features = ["server", "transport-io", "macros"], optional = true }
 schemars = { version = "1.2.3", optional = true }
 
 # proxy feature
